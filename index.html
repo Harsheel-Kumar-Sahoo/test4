@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Image viewer</title>
+<style>
+  :root { color-scheme: light dark; --bg:#eef1f4; --bar:#ffffff; --text:#17222d; --line:#c5ced8; --accent:#1f5fbf; --check:#dde3e9; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#161c23; --bar:#202933; --text:#e6edf3; --line:#3a4654; --accent:#7fb0ff; --check:#1f2730; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; height:100vh; display:flex; flex-direction:column; background:var(--bg); color:var(--text); font:15px system-ui, sans-serif; }
+  .bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:12px 16px; background:var(--bar); border-bottom:1px solid var(--line); }
+  button { font:inherit; color:inherit; background:transparent; border:1px solid var(--line); border-radius:6px; padding:6px 12px; cursor:pointer; }
+  button:hover { border-color:var(--accent); }
+  input[type=range] { flex:1; min-width:140px; accent-color:var(--accent); }
+  output { min-width:11ch; font-variant-numeric:tabular-nums; }
+  .stage { flex:1; overflow:auto; display:flex; padding:24px;
+    background-image:conic-gradient(var(--check) 25%, transparent 0 50%, var(--check) 0 75%, transparent 0);
+    background-size:24px 24px; }
+  img { margin:auto; display:block; max-width:none; flex:none; }
+</style>
+</head>
+<body>
+  <div class="bar">
+    <button id="minus" aria-label="Zoom out">−</button>
+    <input id="slider" type="range" min="10" max="400" value="100" aria-label="Image size in percent">
+    <button id="plus" aria-label="Zoom in">+</button>
+    <output id="info"></output>
+    <button id="fit">Fit to window</button>
+    <button id="actual">Actual size</button>
+  </div>
+  <div class="stage" id="stage"><img id="img" alt="image.png"></div>
+
+<script>
+  const img = document.getElementById('img'), slider = document.getElementById('slider'),
+        info = document.getElementById('info'), stage = document.getElementById('stage');
+
+  function setSize(percent) {
+    if (!img.naturalWidth) return;
+    slider.value = percent;              // the slider keeps it within 10–400
+    const scale = slider.value / 100;
+    const w = Math.round(img.naturalWidth * scale);
+    img.style.width = w + 'px';
+    info.textContent = `${slider.value}% (${w} × ${Math.round(img.naturalHeight * scale)})`;
+  }
+  function fit() {
+    const s = Math.min((stage.clientWidth - 48) / img.naturalWidth,
+                       (stage.clientHeight - 48) / img.naturalHeight, 1);
+    setSize(Math.floor(s * 100));
+  }
+
+  slider.oninput = () => setSize(slider.value);
+  document.getElementById('minus').onclick = () => setSize(+slider.value - 10);
+  document.getElementById('plus').onclick = () => setSize(+slider.value + 10);
+  document.getElementById('actual').onclick = () => setSize(100);
+  document.getElementById('fit').onclick = fit;
+
+  img.onload = fit;
+  img.onerror = () => info.textContent = 'image.png not found. Put it in the same folder as this page.';
+  img.src = 'image.png';
+</script>
+</body>
+</html>
